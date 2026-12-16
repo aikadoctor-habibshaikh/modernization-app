@@ -6,10 +6,18 @@ from src.payment_rules import validate_payment
 
 class ValidatePaymentTests(unittest.TestCase):
     def test_valid_payments(self):
-        for amount in (Decimal("0.00001"), Decimal("100"), Decimal("1E+100")):
+        amounts = ("0.00001", "100", "999999.99", "1000000")
+        for amount in map(Decimal, amounts):
             for payment_type in ("domestic", "international"):
                 with self.subTest(amount=amount, payment_type=payment_type):
                     self.assertIsNone(validate_payment(amount, payment_type))
+
+    def test_amount_above_maximum(self):
+        for amount in (Decimal("1000000.01"), Decimal("1E+100")):
+            for payment_type in ("domestic", "international"):
+                with self.subTest(amount=amount, payment_type=payment_type):
+                    with self.assertRaisesRegex(ValueError, "amount must not exceed 1000000"):
+                        validate_payment(amount, payment_type)
 
     def test_invalid_amount_types(self):
         for amount in (None, True, 1, 1.0, "1"):
